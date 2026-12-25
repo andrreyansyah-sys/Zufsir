@@ -167,14 +167,27 @@ setProductCostById(costMap);
 
 const productNameMap = new Map((productRows ?? []).map((p) => [p.id, p.name]));
 
-const normalized: ProductSaleRow[] = (itemRows ?? []).map((row: any) => ({
-  id: row.id,
-  product_id: row.product_id,
-  product_name: productNameMap.get(row.product_id) ?? "Produk dihapus",
-  quantity: Number(row.quantity ?? 0),
-  subtotal: Number(row.subtotal ?? 0),
-  created_at: row.transactions?.created_at ?? "",
-}));
+const normalized: ProductSaleRow[] = (itemRows ?? []).map((row: any) => {
+  const qty = Number(row.quantity ?? 0);
+  const unitPrice = Number(row.unit_price ?? row.price ?? 0);
+  const rawSubtotal = row.subtotal;
+  const subtotal =
+    rawSubtotal !== null && rawSubtotal !== undefined && Number(rawSubtotal) > 0
+      ? Number(rawSubtotal)
+      : qty * unitPrice;
+
+  return {
+    id: row.id,
+    product_id: row.product_id,
+    product_name:
+      productNameMap.get(row.product_id) ??
+      row.product_name ??
+      "Produk dihapus",
+    quantity: qty,
+    subtotal,
+    created_at: row.transactions?.created_at ?? row.created_at ?? "",
+  };
+});
 
 setProductSales(normalized);
   }
