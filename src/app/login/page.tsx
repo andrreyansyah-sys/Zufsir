@@ -14,7 +14,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-
+const [showForgot, setShowForgot] = useState(false);
+const [resetMessage, setResetMessage] = useState<string | null>(null);
+const [resetLoading, setResetLoading] = useState(false);
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -65,7 +67,26 @@ export default function LoginPage() {
       setLoading(false);
     }
   }
+async function handleForgotPassword() {
+    setResetMessage(null);
+    setResetLoading(true);
 
+    const redirectTo = `${window.location.origin}/reset-password`;
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo,
+    });
+
+    setResetLoading(false);
+
+    if (error) {
+      setResetMessage(`Gagal mengirim link reset: ${error.message}`);
+      return;
+    }
+
+    setResetMessage(
+      "Link reset password sudah dikirim. Cek Inbox atau folder Spam email Anda."
+    );
+  }
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#f1f4f8] p-5">
 
@@ -153,7 +174,37 @@ export default function LoginPage() {
               {message}
             </div>
           )}
+<div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => {
+            setShowForgot((prev) => !prev);
+            setResetMessage(null);
+          }}
+          className="text-xs font-medium text-slate-600 hover:underline"
+        >
+          Lupa password?
+        </button>
+      </div>
 
+      {showForgot && (
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <p className="text-xs text-slate-600">
+            Masukkan email akun Anda untuk menerima link reset password.
+          </p>
+          <button
+            type="button"
+            disabled={resetLoading || !email}
+            onClick={handleForgotPassword}
+            className="w-full rounded-lg bg-[#142c4e] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+          >
+            {resetLoading ? "Mengirim link..." : "Kirim Link Reset Password"}
+          </button>
+          {resetMessage && (
+            <p className="text-xs text-slate-700">{resetMessage}</p>
+          )}
+        </div>
+      )}
           <button
             type="submit"
             disabled={loading}
