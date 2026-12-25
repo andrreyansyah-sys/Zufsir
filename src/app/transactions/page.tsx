@@ -144,22 +144,11 @@ if (!productError) {
   setProducts(productRows ?? []);
 }
 
-const { data: itemRows } = await supabase
-  .from("transaction_items")
-  .select(`
-    id,
-    product_id,
-    quantity,
-    subtotal,
-    transactions!inner (
-      created_at,
-      business_id,
-      status
-    )
-  `)
-  .eq("transactions.business_id", businessId)
-  .eq("transactions.status", "completed");
-  const costMap: Record<string, number> = {};
+const txCreatedAtMap = new Map(
+  txList.map((tx: any) => [tx.id, tx.created_at ?? ""])
+);
+
+const costMap: Record<string, number> = {};
 for (const p of productRows ?? []) {
   costMap[p.id] = Number((p as any).cost_price ?? (p as any).hpp ?? 0);
 }
@@ -167,7 +156,7 @@ setProductCostById(costMap);
 
 const productNameMap = new Map((productRows ?? []).map((p) => [p.id, p.name]));
 
-const normalized: ProductSaleRow[] = (itemRows ?? []).map((row: any) => {
+const normalized: ProductSaleRow[] = (itemData ?? []).map((row: any) => {
   const qty = Number(row.quantity ?? 0);
   const unitPrice = Number(row.unit_price ?? row.price ?? 0);
   const rawSubtotal = row.subtotal;
@@ -185,7 +174,7 @@ const normalized: ProductSaleRow[] = (itemRows ?? []).map((row: any) => {
       "Produk dihapus",
     quantity: qty,
     subtotal,
-    created_at: row.transactions?.created_at ?? row.created_at ?? "",
+    created_at: txCreatedAtMap.get(row.transaction_id) ?? "",
   };
 });
 
